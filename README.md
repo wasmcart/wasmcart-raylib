@@ -1,0 +1,82 @@
+# wasmcart-raylib
+
+[![Raylib carts](https://github.com/wasmcart/wasmcart-raylib/actions/workflows/ci.yml/badge.svg)](https://github.com/wasmcart/wasmcart-raylib/actions/workflows/ci.yml)
+
+Compile [raylib 6.2](https://github.com/raysan5/raylib/releases/tag/6.2) games into portable
+[WasmCart](https://wasmcart.org/) ABI v4 cartridges. Standard C and C++ games can keep
+their main loop. A second mode runs a frame callback and also works with Zig.
+
+## Build your first cartridge
+
+Use x86-64 Linux with Node 24, npm, Python 3, Bash, curl, tar and sha256sum.
+The build downloads checksum-pinned raylib, Khronos headers, WASI SDK 33
+and Binaryen under `.deps/`. No system compiler installation is needed.
+
+```sh
+git clone https://github.com/wasmcart/wasmcart-raylib
+cd wasmcart-raylib
+npm ci
+npm run build
+NAME=orbit scripts/cart.sh examples/orbit.c
+npx wasmcart dist/orbit.wasc
+```
+
+Use the left stick or arrow keys to steer. The same cart runs in a WebGL2
+browser player and the native player. Download built examples from a successful
+[CI run](https://github.com/wasmcart/wasmcart-raylib/actions/workflows/ci.yml)
+under **Artifacts**.
+
+## Bring a game
+
+```sh
+NAME=demo WIDTH=640 HEIGHT=360 TITLE="My Game" AUTHOR="My Studio" \
+  DESCRIPTION="Catch the stars" ASSETS=assets ART=art \
+  scripts/cart.sh main.c levels.c
+```
+
+Pass one or more C, C++17, object or static archive files. Paths are relative to
+the caller. `ASSETS` and `ART` are optional directories. Match `WIDTH` and `HEIGHT`
+to `InitWindow` (defaults 800 by 450). Players create the GL surface before
+calling the game, so the build dimensions take precedence. `OUT` defaults to
+`dist`, `NAME` to `game`. The packer writes both a standalone Wasm module
+and the distributable .wasc including the assets. See [art conventions](https://github.com/wasmcart/wasmcart/blob/main/docs/art.md).
+
+### Standard loop
+
+Use `int main(void)` or `int main(int argc, char **argv)`. Call `EndDrawing()`
+on every iteration, including pause menus. Each swap suspends execution and
+returns to the host. Busy loops without a swap block the player. See
+[orbit.c](examples/orbit.c) and the two unmodified upstream programs built by
+[scripts/examples.sh](scripts/examples.sh).
+
+### Direct callbacks
+
+```sh
+DIRECT=1 NAME=direct scripts/cart.sh examples/direct.cpp
+DIRECT=1 NAME=zig scripts/cart.sh examples/direct.zig
+```
+
+Export C functions `void GameInit(void)` and `void GameFrame(void)`. Initialize the
+window in GameInit. Each GameFrame should draw once and return. The host
+controls pacing. This skips Asyncify and requires no private host extensions.
+Zig builds require Zig 0.16.0 on PATH or the `ZIG` variable set to its executable.
+
+## Test
+
+```sh
+npm ci
+npx playwright install --with-deps chromium
+# With Zig 0.16.0 on PATH and Mesa EGL/GLES available
+npm test
+```
+
+The same suite runs in Node with GLES and Chromium with WebGL2. It reads pixels
+from real framebuffers, drives input, measures audio, reloads a save and checks
+that a suspended main loop resumes and exits. CI runs on pushes and pull requests.
+To rerun just the host checks after building the examples use `node test/run.mjs`.
+
+## Licensing
+
+The backend and original examples are MIT licensed. Dependencies retain their
+own licenses, including [raylib's zlib license](https://github.com/raysan5/raylib/blob/6.2/LICENSE).
+The build generates modified translation units in `build/` and preserves upstream sources.

@@ -1,0 +1,39 @@
+name: Raylib carts
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      EGL_PLATFORM: surfaceless
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install reference hosts and browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
+      - name: Install Zig 0.16.0
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz -o zig.tar.xz
+          echo '70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00  zig.tar.xz' | sha256sum -c
+          tar xf zig.tar.xz
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
+      - name: Build and test packed cartridges on Node and Chromium
+        run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raylib-carts
+          path: dist/*.wasc
+          if-no-files-found: error
