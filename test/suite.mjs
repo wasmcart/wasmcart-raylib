@@ -30,10 +30,12 @@ export async function suite(boot) {
   };
   check(step()===0, 'silent before playback');
   [1,1,0,1,1,17].forEach((n,i)=>see(i,n));
-  see(22,0);
+  see(22,0); see(24,1);
   const pixel = frame(cart);
   check(pixel(2,2)==='29,191,73' && pixel(12,12)==='0,0,0','PNG through render texture');
   check(pixel(80,12)==='255,0,255' && pixel(101,12)==='1,0,42','custom shader and background');
+  check(pixel(110,8)==='0,255,0','ES 100 helper functions');
+  check(pixel(160,90)==='230,41,55','indexed mesh before 2D batch');
   cart.blur();
   cart.keyDown(4,0);
   cart.wheel(0,120);

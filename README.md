@@ -85,8 +85,10 @@ To rerun just the host checks after building the examples use `node test/run.mjs
 
 Run `scripts/upstream.sh` for CI's second gate. It builds all 223 single-file
 programs in the audio, core, models, shaders, shapes, text and textures folders
-of raylib 6.2 and checks their module imports and exports. It does not play
-all 223 examples or pack their individual resources. The six runtime tests
+of raylib 6.2 and checks their module imports and exports. It also runs
+four frames of 222 programs in Node with their resource directories. The
+remaining program requires desktop OpenGL 4.3 compute shaders. A startup
+check cannot verify every interactive feature. The six packed-cart tests
 include the upstream basic window and camera examples. See
 [backend and test details](docs/backend.md).
 

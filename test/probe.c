@@ -16,10 +16,20 @@ int main(int argc, char **argv)
     Sound sound = LoadSound("tone.wav");
     Music music = LoadMusicStream("tone.wav");
     Texture2D tile = LoadTexture("tile.png");
+    Image readback = LoadImageFromTexture(tile);
+    Color color = GetImageColor(readback, 2, 2);
+    values[24] = color.r == 29 && color.g == 191 && color.b == 73;
+    UnloadImage(readback);
+    Model cube = LoadModelFromMesh(GenMeshCube(1,1,1));
+    Camera camera = {{0,0,4},{0,0,0},{0,1,0},45,CAMERA_PERSPECTIVE};
     RenderTexture2D target = LoadRenderTexture(32, 32);
     Shader shader = LoadShaderFromMemory(NULL,
         "#version 300 es\nprecision mediump float; out vec4 finalColor;"
         "void main() { finalColor = vec4(1., 0., 1., 1.); }");
+    Shader legacy = LoadShaderFromMemory(NULL,
+        "# version 100\nprecision mediump float; varying vec2 fragTexCoord;"
+        "mat3 inverse(mat3 m){return m;} mat3 transpose(mat3 m){return m;}"
+        "void main(){gl_FragColor=vec4(transpose(inverse(mat3(1.0)))[1],1.0);}");
     values[0] = argc == 1 && argv[0] && IsWindowReady() && IsTextureValid(tile) &&
         IsRenderTextureValid(target) && IsShaderValid(shader) && IsAudioDeviceReady() &&
         IsSoundValid(sound) && IsMusicValid(music) && GetMasterVolume() == .5f;
@@ -66,15 +76,26 @@ int main(int argc, char **argv)
         EndTextureMode();
         BeginDrawing();
         ClearBackground((Color){frame%256, 0, 42, 255});
+        BeginMode3D(camera);
+        DrawModel(cube,(Vector3){0},1,RED);
+        EndMode3D();
+        // Force nonzero quad index offsets after a mesh VAO and a line batch.
+        DrawRectangle(0, 40, 10, 10, WHITE);
+        DrawLine(14, 40, 18, 40, RED);
         DrawTextureRec(target.texture, (Rectangle){0,0,32,-32}, (Vector2){0,0}, WHITE);
         BeginShaderMode(shader);
         DrawRectangle(64, 0, 32, 32, WHITE);
+        EndShaderMode();
+        BeginShaderMode(legacy);
+        DrawRectangle(104, 0, 16, 16, WHITE);
         EndShaderMode();
         EndDrawing();
     }
     UnloadTexture(tile);
     UnloadRenderTexture(target);
     UnloadShader(shader);
+    UnloadShader(legacy);
+    UnloadModel(cube);
     CloseWindow();
     values[21]++;
     return 0;

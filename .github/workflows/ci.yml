@@ -13,8 +13,8 @@ jobs:
       LIBGL_ALWAYS_SOFTWARE: '1'
       EGL_PLATFORM: surfaceless
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -32,9 +32,9 @@ jobs:
           echo "$RUNNER_TEMP/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
       - name: Build and test packed cartridges on Node and Chromium
         run: npm test
-      - name: Compile and check all 223 upstream programs
+      - name: Build 223 upstream programs and run 222 GLES startup checks
         run: scripts/upstream.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: raylib-carts
           path: dist/*.wasc

@@ -113,3 +113,24 @@ void cart_mix(float *samples, unsigned frames)
 }
 '''
 (out / 'raudio.c').write_text(audio)
+
+# GL tracks element array bindings per VAO. Players that also support client
+# indices may cache the last explicit bind independently of VAO switches.
+# Reassert the batch EBO before any nonzero index offsets can be interpreted
+# as client memory by such a player.
+rlgl = (src / 'rlgl.h').read_text()
+rlgl = rlgl.replace('    // Setup some default shader values', '''
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, batch->vertexBuffer[batch->currentBuffer].vboId[4]);
+            // Setup some default shader values''')
+rlgl = rlgl.replace('    isGpuReady = true;', '''    isGpuReady = true;
+    RLGL.State.glBlendEquation = GL_FUNC_ADD;
+    RLGL.State.glBlendEquationRGB = GL_FUNC_ADD;
+    RLGL.State.glBlendEquationAlpha = GL_FUNC_ADD;''')
+rlgl = rlgl.replace('unsigned int rlLoadShader(const char *code, int type)\n{',
+                    '#include "shader.h"\nunsigned int rlLoadShader(const char *code, int type)\n{')
+rlgl = rlgl.replace('glShaderSource(shaderId, 1, &code, NULL);', 'cart_shader_source(shaderId, code, type);')
+rlgl = rlgl.replace('location = glGetUniformLocation(id, uniformName);',
+                    'location = id ? glGetUniformLocation(id, uniformName) : -1;')
+rlgl = rlgl.replace('location = glGetAttribLocation(id, attribName);',
+                    'location = id ? glGetAttribLocation(id, attribName) : -1;')
+(out / 'rlgl.h').write_text(rlgl)

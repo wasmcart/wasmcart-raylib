@@ -10,6 +10,7 @@
 | [cart.sh](../scripts/cart.sh) | Build the entry point with per-game settings, link a WASI reactor, optionally transform the loop and pack the cart |
 | [entry.c](../platform/entry.c) | ABI v4 memory layout, scheduler, logging and stereo ring |
 | [rcore_wasmcart.c](../platform/rcore_wasmcart.c) | Window state, timing, gestures, controls and focus |
+| [shader.h](../platform/shader.h) | Translate common ES 100 syntax and raylib matrix helpers for the ES 300 pipeline |
 | [texture.h](../platform/texture.h) | Expand grayscale and gray-alpha data for consistent sampling across players |
 | [files.c](../platform/files.c) and [stdio.c](../platform/stdio.c) | Asset reads, named saves, directory queries and libc streams |
 
@@ -26,7 +27,11 @@ The host reads wc_get_info before initialization. The compiler fixes the
 dimensions and save capacity for each cart. The host writes input and time
 before wc_render. Raylib uses its usual rlgl batcher with GLES3 imports
 named in the gl module. The three vector vertex attribute functions absent
-from older players call their scalar equivalents.
+from older players call their scalar equivalents. After switching from a mesh VAO to a 2D
+batch, the backend explicitly rebinds its index buffer. Some players track
+client index data separately from the VAO binding. Skipping this step can
+make a byte offset in a quad batch look like a pointer to client indices.
+Texture readback uses RGBA8, which is portable across the GLES players.
 
 The standard loop uses Binaryen Asyncify internally. A swap pumps audio,
 then yield_frame starts unwinding. wc_render stops the unwind and returns.
@@ -62,7 +67,13 @@ in that host as well as in the platform code.
 The probe reports a source line in observation 22 if a
 [storage assertion](../test/storage.c) fails. To inspect a single upstream
 compile failure, read build/upstream/NAME.log after scripts/upstream.sh.
-Set JOBS=1 for serial compilation.
+Set JOBS=1 for serial compilation. Each GLES example runs in a separate
+Node process with a 30-second limit. The smoke test supplies resources from
+the original example directory and checks four frames for GL errors,
+nonfinite audio, shader failures and material loading errors. The desktop
+OpenGL 4.3 compute program gets the same compile and module checks, with
+no runtime claim. The broader startup suite complements the pixel assertions
+in the six packed cartridges.
 
 ### Additional player checks
 
