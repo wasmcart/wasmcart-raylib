@@ -97,3 +97,37 @@ include the upstream basic window and camera examples. See
 The backend and original examples are MIT licensed. Dependencies retain their
 own licenses, including [raylib's zlib license](https://github.com/raysan5/raylib/blob/6.2/LICENSE).
 The build generates modified translation units in `build/` and preserves upstream sources.
+
+### Local multiplayer and controller prompts
+
+Include [wc_party.h](platform/wc_party.h) from C or C++ with the standard cart build. It uses raylib drawing and input calls and needs no assets. Set `PLAYERS=4` for four local players. The player count advertises capacity. Game logic decides what each seat does.
+
+```c
+WcParty party;
+wcPartyReset(&party, 4);
+bool lobby = true;
+while (!WindowShouldClose()) {
+    BeginDrawing();
+    ClearBackground(BLACK);
+    if (lobby) {
+        wcLobbyDraw(&party, "LOCAL MATCH", "Open seats play as CPU");
+        if (wcLobbyUpdate(&party)) lobby = false;
+    } else if (wcMissing(&party) >= 0) {
+        wcReconnect(&party);
+    } else {
+        for (int seat = 0; seat < party.capacity; seat++) {
+            int d = party.device[seat];
+            float steer = d == WC_CPU ? 0 : wcAxis(d, false);
+            DrawCircle(320 + 150*steer, 50 + seat*70, 18, wcColor(seat));
+        }
+        wcHint(320, 360, 30, WC_HORIZONTAL, "", "Move");
+    }
+    EndDrawing();
+}
+```
+
+* South joins, East leaves, and Start on a joined pad launches. Space or Enter joins one keyboard seat. X leaves it and Enter starts. Assignment fills the first open seat. An open seat is `WC_CPU`. Supply game-specific AI in place of the stationary CPU in the snippet.
+* Poll `wcPress`, `wcHeld` and `wcAxis` with the seat's device. Axis input prefers digital directions and falls back to the left stick. A missing pad leaves the seat reserved during play. Suspend simulation and draw `wcReconnect` until the same host slot reconnects or someone selects CPU substitution. Hosts that renumber pads cannot guarantee physical identity.
+* `wcView(index,count,width,height)` returns a viewport for one to four views. Two use columns. Three leave the lower right free for standings. Four fill a grid. Use a separate render texture per perspective camera or scissor for 2D.
+* `wcGlyph` and `wcHint` draw centered vector cues. Use WC_SOUTH, WC_EAST, WC_WEST and WC_NORTH for positions on the four-dot diamond, WC_DPAD, WC_HORIZONTAL, WC_STICK, WC_START or WC_KEY for a named keycap. Draw keyboard bindings as keycaps. The solid dot identifies the physical button independently of the controller's lettering.
+* See the [multiplayer games](https://github.com/monteslu/wasmcart-raylib-examples) for playable examples.
