@@ -6,6 +6,7 @@
 #define CAP 16384
 #define PTR(x) ((uint32_t)(uintptr_t)(x))
 
+int cart_initializing;
 wc_pad_t pads[4];
 wc_pointer_t pointers[10];
 wc_wheel_t wheel;
@@ -79,13 +80,28 @@ __attribute__((noinline)) static void yield_frame(void)
 
 void cart_wait(double seconds)
 {
+    if (!(seconds>0)) return;
     double until = GetTime() + seconds;
     do {
         pump();
         yield_frame();
     } while (GetTime() + 0.00001 < until);
 }
-void cart_present(double target) { cart_wait(target); }
+// Accumulate deadlines instead of rounding every interval up. In particular
+// a 16.5 ms host frame must not halve the rate of a 60 FPS game.
+void cart_present(double target)
+{
+    static double deadline, previousTarget;
+    double now = GetTime();
+    if (previousTarget != target || now-deadline > target || now < deadline-target)
+        deadline = now;
+    previousTarget = target;
+    deadline += target;
+    do {
+        pump();
+        yield_frame();
+    } while (GetTime() + clockInfo.delta_ms*.0005 < deadline);
+}
 #ifdef CART_ARGS
 extern int __main_argc_argv(int, char **);
 #else
@@ -99,7 +115,9 @@ EXPORT(wc_init) void wc_init(void)
     SetTraceLogLevel(LOG_WARNING);
     cart_files_init();
 #ifdef CART_DIRECT
+    cart_initializing = 1;
     GameInit();
+    cart_initializing = 0;
 #endif
 }
 

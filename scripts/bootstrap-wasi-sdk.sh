@@ -25,7 +25,8 @@ mkdir -p "$cache"
 
 if [[ ! -x "$sdk/bin/clang" ]]; then
   if [[ ! -f "$archive" ]]; then
-    curl -fL "$url" -o "$archive"
+    curl -fsSL --retry 3 "$url" -o "$archive.part"
+    mv "$archive.part" "$archive"
   fi
 
   actual="$(sha256sum "$archive" | awk '{print $1}')"

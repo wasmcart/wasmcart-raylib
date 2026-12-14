@@ -30,20 +30,25 @@ export async function suite(boot) {
   };
   check(step()===0, 'silent before playback');
   [1,1,0,1,1,17].forEach((n,i)=>see(i,n));
+  see(22,0);
   const pixel = frame(cart);
   check(pixel(2,2)==='29,191,73' && pixel(12,12)==='0,0,0','PNG through render texture');
   check(pixel(80,12)==='255,0,255' && pixel(101,12)==='1,0,42','custom shader and background');
+  cart.blur();
   cart.keyDown(4,0);
   cart.wheel(0,120);
   cart.setPointer(0,35,50,1,true);
   cart.setPointer(1,25,28,1,true);
   check(step(1)>.1, 'sound effect');
   [1,0,65,97,1,0,50,100,35,50,1,100,1,25,17].forEach((n,i)=>see(6+i,n));
+  see(23,0);
+  cart.focus();
   cart.textInput('é');
   cart.keyUp(4,0);
   step();
   [0,1,0,233,0,1].forEach((n,i)=>see(i+6,n));
   see(16,0); see(17,0);
+  see(23,1);
   for (let i=4; i<40; i++) {
     check(step()>.1, 'music at frame '+i);
     see(4,i);
@@ -62,8 +67,10 @@ export async function suite(boot) {
 
   for (const name of ['basic','camera','orbit','direct','zig']) {
     const h = await boot(name);
+    if (name==="direct") h.keyDown(44,0);
     h.runFrame([]);
     const p = frame(h);
+    if (name==="direct") check(p(40,225)==="0,228,48","direct frame zero input");
     if (name==='basic') {
       check(p(0,0)==='245,245,245' && count(p,190,200,430,20,'200,200,200')>300,'upstream text');
     } else if (name==='camera') {

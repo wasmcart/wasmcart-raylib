@@ -32,6 +32,8 @@ jobs:
           echo "$RUNNER_TEMP/zig-x86_64-linux-0.16.0" >> "$GITHUB_PATH"
       - name: Build and test packed cartridges on Node and Chromium
         run: npm test
+      - name: Compile and check all 223 upstream programs
+        run: scripts/upstream.sh
       - uses: actions/upload-artifact@v4
         with:
           name: raylib-carts

@@ -6,6 +6,14 @@ Compile [raylib 6.2](https://github.com/raysan5/raylib/releases/tag/6.2) games i
 [WasmCart](https://wasmcart.org/) ABI v4 cartridges. Standard C and C++ games can keep
 their main loop. A second mode runs a frame callback and also works with Zig.
 
+![Orbit running in the native WasmCart player](docs/orbit.png)
+
+The backend includes 2D and 3D rendering, fonts, GLSL ES shaders, render
+textures, audio streams, four gamepads, keyboard, mouse, touch and named saves.
+The host owns the display and the cartridge has a virtual filesystem.
+Read the [porting guide](docs/porting.md) for API details, limitations,
+browser embedding and build options.
+
 ## Build your first cartridge
 
 Use x86-64 Linux with Node 24, npm, Python 3, Bash, curl, tar and sha256sum.
@@ -74,6 +82,13 @@ The same suite runs in Node with GLES and Chromium with WebGL2. It reads pixels
 from real framebuffers, drives input, measures audio, reloads a save and checks
 that a suspended main loop resumes and exits. CI runs on pushes and pull requests.
 To rerun just the host checks after building the examples use `node test/run.mjs`.
+
+Run `scripts/upstream.sh` for CI's second gate. It builds all 223 single-file
+programs in the audio, core, models, shaders, shapes, text and textures folders
+of raylib 6.2 and checks their module imports and exports. It does not play
+all 223 examples or pack their individual resources. The six runtime tests
+include the upstream basic window and camera examples. See
+[backend and test details](docs/backend.md).
 
 ## Licensing
 

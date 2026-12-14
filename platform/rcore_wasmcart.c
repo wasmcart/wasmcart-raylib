@@ -1,11 +1,17 @@
 // Included by rcore.c, alongside the other raylib platform backends.
 #include "cart.h"
+#include "files.h"
 
 static char clipboard[4096];
 static double epoch, lastPoll;
 static unsigned lastFrame;
 static bool polled;
 static int pending[MAX_CHAR_PRESSED_QUEUE], pendingCount;
+
+__attribute__((export_name("wc_on_focus_lost")))
+void cart_blur(void) { FLAG_SET(CORE.Window.flags, FLAG_WINDOW_UNFOCUSED); }
+__attribute__((export_name("wc_on_focus_gained")))
+void cart_focus(void) { FLAG_CLEAR(CORE.Window.flags, FLAG_WINDOW_UNFOCUSED); }
 
 bool WindowShouldClose(void) { return CORE.Window.shouldClose; }
 void ToggleFullscreen(void) {}
@@ -228,7 +234,8 @@ int InitPlatform(void)
     polled = false;
     rlLoadExtensions(NULL);
     InitTimer();
-    PollInputEvents();
+    // Direct games initialize before the host writes input for frame zero.
+    if (!cart_initializing) PollInputEvents();
     return 0;
 }
 void ClosePlatform(void) { CORE.Window.shouldClose = true; }

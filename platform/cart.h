@@ -7,6 +7,7 @@ extern wc_wheel_t wheel;
 extern wc_time_t clockInfo;
 extern unsigned char keys[32];
 extern wc_info_t info;
+extern int cart_initializing;
 extern unsigned char saveData[];
 void cart_files_init(void);
 int cart_size(const char *path);

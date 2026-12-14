@@ -16,13 +16,13 @@ def body(text, signature, replacement):
 
 # Keep Khronos prototypes and pointer types. Give the linker explicit host imports.
 gl = Path('.deps/GLES3/gl3.h').read_text()
-gl = re.sub(r'^GL_APICALL (.*?GL_APIENTRY (gl\w+) \()', 
+gl = re.sub(r'^GL_APICALL (.*?GL_APIENTRY (gl\w+) \()',
             r'__attribute__((import_module("gl"), import_name("\2"))) GL_APICALL \1',
             gl, flags=re.M)
 for i in range(1, 4):
     name = f'glVertexAttrib{i}fv'
     args = ', '.join(f'v[{j}]' for j in range(i))
-    gl = re.sub(r'^.*GL_APIENTRY ' + name + r' .*$', 
+    gl = re.sub(r'^.*GL_APIENTRY ' + name + r' .*$',
                 f'static inline void {name}(GLuint index, const GLfloat *v) {{ glVertexAttrib{i}f(index, {args}); }}',
                 gl, flags=re.M)
 gl += '\n#include "texture.h"\n'
@@ -36,8 +36,33 @@ core = region(core, '    // Frame time control system', '    PollInputEvents();'
 core = body(core, 'void WaitTime(double seconds)', 'cart_wait(seconds);')
 core = body(core, 'bool FileExists(const char *fileName)', 'return cart_size(fileName) >= 0;')
 core = body(core, 'int GetFileLength(const char *fileName)', 'int n = cart_size(fileName); return n < 0 ? 0 : n;')
-for func in ('GetApplicationDirectory', 'GetWorkingDirectory'):
-    core = body(core, f'const char *{func}(void)', 'return ".";')
+for signature, implementation in {
+    'const char *GetWorkingDirectory(void)': 'return cart_cwd();',
+    'const char *GetApplicationDirectory(void)': 'return "/";',
+    'int ChangeDirectory(const char *dirPath)': 'return cart_cd(dirPath);',
+    'int MakeDirectory(const char *dirPath)': 'return cart_mkdir(dirPath);',
+    'bool DirectoryExists(const char *dirPath)': 'return cart_directory(dirPath);',
+    'bool IsPathDirectory(const char *path)': 'return cart_directory(path);',
+    'bool IsPathFile(const char *path)': 'return FileExists(path);',
+    'long GetFileModTime(const char *fileName)': 'return 0;',
+    'int FileRemove(const char *fileName)': 'return cart_remove(fileName);',
+    'int FileRename(const char *fileName, const char *fileRename)': 'return cart_move(fileName,fileRename);',
+    'int FileMove(const char *srcPath, const char *dstPath)': 'return cart_move(srcPath,dstPath);',
+    'int FileCopy(const char *srcPath, const char *dstPath)': """
+    int n = 0;
+    unsigned char *p = LoadFileData(srcPath,&n);
+    bool ok = p && SaveFileData(dstPath,p,n);
+    UnloadFileData(p);
+    return ok ? 0 : -1;""",
+    'FilePathList LoadDirectoryFilesEx(const char *basePath, const char *filter, bool scanSubdirs)':
+        'return cart_list(basePath,filter,scanSubdirs);',
+    'unsigned int GetDirectoryFileCountEx(const char *basePath, const char *filter, bool scanSubdirs)': """
+    FilePathList list = cart_list(basePath,filter,scanSubdirs);
+    unsigned n = list.count;
+    UnloadDirectoryFiles(list);
+    return n;"""
+}.items():
+    core = body(core, signature, implementation)
 (out / 'rcore.c').write_text(core)
 
 audio = (src / 'raudio.c').read_text()

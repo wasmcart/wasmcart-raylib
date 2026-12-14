@@ -9,6 +9,8 @@ __attribute__((export_name("observe"))) int observe(unsigned i) { return i<32 ? 
 int main(int argc, char **argv)
 {
     InitWindow(320, 180, "Probe");
+    extern int storage_test(void);
+    values[22] = storage_test();
     InitAudioDevice();
     SetMasterVolume(.5f);
     Sound sound = LoadSound("tone.wav");
@@ -53,6 +55,7 @@ int main(int argc, char **argv)
         values[18] = GetTouchPointCount();
         values[19] = (int)GetTouchPosition(0).x;
         values[20] = (int)(GetTime()*1000 + .5);
+        values[23] = IsWindowFocused();
         if (frame == 2) { PlaySound(sound); wc_text_input_begin(); }
         if (frame == 4) { StopSound(sound); PlayMusicStream(music); wc_text_input_end(); }
         if (frame >= 4 && frame < 40) UpdateMusicStream(music);

@@ -1,3 +1,4 @@
+import { checkImports } from './check-imports.mjs';
 import { CartHost } from 'wasmcart';
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
@@ -7,13 +8,7 @@ import { suite } from './suite.mjs';
 console.log('Node / GLES');
 await suite(async (name, saveData) => {
   const path = 'dist/'+name;
-  const mod = new WebAssembly.Module(readFileSync(path+'.wasm'));
-  for (const {module,name} of WebAssembly.Module.imports(mod)) {
-    if (!(module==='gl' || module==='wasi_snapshot_preview1' ||
-          (module==='env' && name.startsWith('wc_') && name!=='wc_frame_yield'))) {
-      throw new Error('unexpected import '+module+'.'+name);
-    }
-  }
+  checkImports(path+'.wasm');
   const host = new CartHost();
   await host.load(path+'.wasc',{saveData});
   host.setFixedStep(1000/60);
