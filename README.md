@@ -6,6 +6,8 @@ Compile [raylib 6.2](https://github.com/raysan5/raylib/releases/tag/6.2) games i
 [WasmCart](https://wasmcart.org/) ABI v4 cartridges. Standard C and C++ games can keep
 their main loop. A second mode runs a frame callback and also works with Zig.
 
+**[Play and study the example games](https://github.com/monteslu/wasmcart-raylib-examples)** · [Download cartridges](https://github.com/monteslu/wasmcart-raylib-examples/releases/latest)
+
 ![Orbit running in the native WasmCart player](docs/orbit.png)
 
 The backend includes 2D and 3D rendering, fonts, GLSL ES shaders, render
